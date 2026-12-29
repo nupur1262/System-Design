@@ -96,6 +96,34 @@ Apache Kafka is an open-source distributed event streaming platform. It can supp
 
 A topic’s partitions can be spread across brokers. Producers publish records to a topic, and Kafka routes each record to a partition (often using a key). Consumers in separate groups each maintain their own progress and can independently read the same topic. Within one group, adding consumers helps only up to the number of partitions.
 
+### Kafka cluster diagram
+
+```mermaid
+flowchart LR
+    P1[Producer A] -->|key: account-42| T[Topic: account-events]
+    P2[Producer B] -->|key: account-87| T
+
+    subgraph Cluster[Kafka cluster]
+      subgraph B1[Broker 1]
+        P0L[Partition 0 · Leader]
+        P1F[Partition 1 · Follower]
+      end
+      subgraph B2[Broker 2]
+        P0F[Partition 0 · Follower]
+        P1L[Partition 1 · Leader]
+      end
+      P0L -. replica data .-> P0F
+      P1L -. replica data .-> P1F
+    end
+
+    T -->|partition by key| P0L
+    T -->|partition by key| P1L
+    P0L -->|read partition 0| C1[Consumer 1]
+    P1L -->|read partition 1| C2[Consumer 2]
+```
+
+Each partition has one leader that serves writes and typically reads, plus zero or more follower replicas that copy its log. A topic is the logical grouping of these partitions. Consumers in the same group divide partitions between them; another consumer group can independently read the same topic.
+
 ### Partitioning and hot keys
 
 Partitioning spreads data and work across brokers. A keyed record is commonly mapped so the same key reaches the same partition, preserving per-key order. Without a stable key, related messages may land in different partitions and lose that ordering guarantee.
